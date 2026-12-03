@@ -133,11 +133,11 @@ with app.app_context():
 # ══════════════════════════════════════════════════════════════════════════════
 section('8. SÉCURITÉ — SANS LOGIN')
 with app.test_client() as C_anon:
-    for url in ['/login', '/register']:
+    for url in ['/auth/login', '/auth/register']:
         r_pub = C_anon.get(url, follow_redirects=False)
         check(f'Page publique accessible sans login: {url}', r_pub.status_code == 200,
               f'got {r_pub.status_code}')
-    for url in ['/dashboard/', '/patients/', '/rapports/', '/profil']:
+    for url in ['/dashboard/', '/patients/', '/rapports/', '/auth/profil']:
         r_anon = C_anon.get(url, follow_redirects=False)
         check(f'Protégé → redirect login: {url}', r_anon.status_code in (301, 302),
               f'got {r_anon.status_code}')
@@ -161,8 +161,8 @@ with app.test_client() as C:
     section('1. TOUTES LES ROUTES PRINCIPALES')
 
     routes = [
-        ('/login', 'Login'),
-        ('/register', 'Register'),
+        ('/auth/login', 'Login'),
+        ('/auth/register', 'Register'),
         ('/dashboard/', 'Dashboard'),
         ('/patients/', 'Liste patients'),
         ('/patients/ajouter', 'Form ajouter patient'),
@@ -190,7 +190,7 @@ with app.test_client() as C:
         ('/stock/', 'Stock inventaire'),
         ('/rapports/', 'Rapports PNLT'),
         ('/rapports/export.csv', 'Export CSV'),
-        ('/profil', 'Profil utilisateur'),
+        ('/auth/profil', 'Profil utilisateur'),
         ('/search/?q=NOM', 'Recherche'),
     ]
 
@@ -349,13 +349,13 @@ with app.test_client() as C:
     # ─────────────────────────────────────────────────────────────────────────
     section('13. PROFIL UTILISATEUR')
 
-    r = C.get('/profil')
+    r = C.get('/auth/profil')
     html_ok(r, 'Page profil accessible')
     check('Profil contient formulaire', 'Enregistrer'.encode('utf-8') in r.data)
     check('Profil contient champ prénom', b'prenom' in r.data.lower() or 'Prénom'.encode('utf-8') in r.data)
 
     # Modifier prénom + nom
-    r = C.post('/profil', data={
+    r = C.post('/auth/profil', data={
         'prenom': 'Docteur', 'nom': 'JEAN', 'centre': 'CDT Tana',
         'mot_de_passe_actuel': '', 'nouveau_mot_de_passe': '', 'confirmer': '',
     }, follow_redirects=True)
@@ -363,7 +363,7 @@ with app.test_client() as C:
     check('Flash succès profil', 'Profil mis'.encode('utf-8') in r.data)
 
     # Changement MDP correct
-    r = C.post('/profil', data={
+    r = C.post('/auth/profil', data={
         'prenom': 'Docteur', 'nom': 'JEAN', 'centre': 'CDT Tana',
         'mot_de_passe_actuel': MDP_MED,
         'nouveau_mot_de_passe': 'nouveau456',
@@ -372,7 +372,7 @@ with app.test_client() as C:
     check('Changement MDP correct → 200 + succès', r.status_code == 200 and 'Profil mis'.encode('utf-8') in r.data)
 
     # MDP actuel incorrect
-    r = C.post('/profil', data={
+    r = C.post('/auth/profil', data={
         'prenom': 'Docteur', 'nom': 'JEAN', 'centre': 'CDT Tana',
         'mot_de_passe_actuel': 'MAUVAIS_MDP',
         'nouveau_mot_de_passe': 'autre789',
@@ -381,7 +381,7 @@ with app.test_client() as C:
     check('MDP actuel incorrect → message erreur', 'incorrect'.encode('utf-8') in r.data)
 
     # MDP sans confirmer le bon actuel
-    r = C.post('/profil', data={
+    r = C.post('/auth/profil', data={
         'prenom': 'Docteur', 'nom': 'JEAN', 'centre': 'CDT Tana',
         'mot_de_passe_actuel': '',
         'nouveau_mot_de_passe': 'tentative',
